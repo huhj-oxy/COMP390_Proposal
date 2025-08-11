@@ -1,0 +1,538 @@
+\documentclass[10pt,twocolumn]{article}
+
+% use the oxycomps style file
+\usepackage{oxycomps}
+
+% additional package used for braket notation
+\usepackage{braket}
+
+% usage: \fixme[comments describing issue]{text to be fixed}
+% define \fixme as not doing anything special
+\newcommand{\fixme}[2][]{#2}
+% overwrite it so it shows up as red
+\renewcommand{\fixme}[2][]{\textcolor{red}{#2}}
+% overwrite it again so related text shows as footnotes
+%\renewcommand{\fixme}[2][]{\textcolor{red}{#2\footnote{#1}}}
+
+% read references.bib for the bibtex data
+\bibliography{references}
+
+% include metadata in the generated pdf file
+\pdfinfo{
+    /Title (COMP 390: Project Proposal)
+    /Author (James Huh)
+}
+
+% set the title and author information
+\title{COMP 390 Project Proposal: \\ Information Theoretic Approach in SIR Simulation}
+\author{James Huh}
+\affiliation{Occidental College}
+\email{huhj@oxy.edu}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+Coronavirus disease (COVID-19) is one of the most recent and significant pandemics to have affected the world. It has impacted people's economy, education, mental health, and many other aspects. Likewise, there have been multiple historical pandemics, such as the Black Death, the 1817–1824 cholera pandemic, and the 1918–1920 influenza pandemic (commonly referred to as the Spanish flu). Hence, it is important to understand the nature of pandemics to prevent or minimize the impact that the pandemic brings. However, because it is not plausible to have a real life experiment of pandemic, we introduce a simulation model to understand pandemic situations. This project specifically is interested in ordering the importance of information in a data and revealing hidden parameters and its uncertainties. 
+
+\section{Technical Background}
+
+\subsection{Kermack and McKendrick's SIR Model}
+
+The susceptible-infected-removed (SIR) model is a mathematical model to describe how populations move between different compartments. In the context of this paper, it is used to understand the epidemiology of diseases with three distinct compartments: susceptible, infected, and removed. The susceptible and infected compartments refer to the population that is susceptible to the disease and the population that is infected. The removed compartment (sometimes referred to as the recovered compartment) is a population that has either gained immunity or deceased. 
+
+Kermack and McKendrick first proposed the idea and mathematical analysis of the SIR model \cite{kermack1927contribution}. However, Kermack and McKendrick's model includes several major assumptions. First, the model assumes that the population is homogeneous. In other words, every individual in the population is identical and has an equal probability of infection. Second, an individual gains complete immunity after contacting the infection. In other words, an individual does not get twice or more. Third, an infected individual is not infectious at the time of infection. 
+
+Despite these assumptions, Kermack and McKendrick's model helps to understand the characteristics of epidemiology. Kermack and McKendrick rigorously analyze a special case of the SIR model with a constant rate of infection $\phi(\theta) = \kappa$ and a constant rate of removal $\psi(\theta) = l$, where $\theta$ is time and $\kappa$ and $l$ are constants. 
+
+For this specific case, Kermack and McKendrick's model is comprised of three coupled differential equations.
+
+\begin{equation}
+    \begin{split}
+        \frac{dx}{dt} & = - \kappa x y \\
+        \frac{dy}{dt} & = \kappa x y - \iota y \\
+        \frac{dz}{dt} & = \iota y
+    \end{split}
+\end{equation}
+where $x$ is the number of susceptible individual, $y$ is the number of infected individual, $z$ is number of removed individual, and $t$ is time. 
+
+After rigorous mathematical analysis, Kermack and McKendrick consider a threshold density of the population for an epidemic to be 
+\begin{equation}
+    N_0 = \frac {l} {\kappa}
+\end{equation}
+
+\subsection{Improved SIR (SEIR) Models}
+
+As Kermack and McKendrick write in their paper, their proposed models include multiple assumptions. One of the assumptions is that the infected individual becomes infectious immediately after infection. Although they assume that the infected individual is not infectious at the moment of receiving infection, for a continuous model with an infinitesimal time step of $dt$, the infected individual is infectious immediately after infection. However, this is not the case for most (and even all) diseases. Many diseases have a latency period (or incubation period), during which an individual is exposed to the disease but is not capable of infecting other individuals. For example, the Omicron variant of COVID-19 has a latency period of $3.42$ days \cite{wu2022incubation}. That is, after being exposed to or contracting the Omicron variant of COVID-19, an individual typically experiences symptoms and becomes infectious after an average of $3.42$ days. 
+
+To incorporate the latency period of diseases, some models include a fourth compartment: the exposed compartment. Kenneth L. Cooke first introduced this exposed compartment to the original SIR model, now referred to as the SEIR model \cite{burke2024origins}. The exposed compartment describes individuals who are infected but not infectious; therefore, individuals in the exposed compartment do not infect other individuals \cite{becker2006using}. 
+
+\subsection{Basic Reproduction Number ($\mathcal{R}_0$)}
+
+To analyze the characteristics of the SIR (SEIR) model, it is essential to understand the end state of the model. However, because it is three coupled partial differential equations, it is impossible to solve for the solution. However, it is possible to analyze the characteristics of the solution through the basic reproduction number $\mathcal{R}_0$. It is the average number of new infectious cases of each infected individual when no population is immune to the disease \cite{becker2006using}. If $\mathcal{R}_0 > 1$, the disease invades the population; if $\mathcal{R}_0 < 1$, the disease cannot spread to the population; and if $\mathcal{R}_0 = 1$, the disease is in equilibrium and does not grow or decay \cite{becker2006using}.
+
+The idea of the reproduction number was first proposed by Sharpe and Lotka \cite{Sharpe1911-vf}.
+\begin{equation}
+    \mathcal{R}_0 = \int_0^\infty p(a) \beta(a) da
+\end{equation}
+where $p(a)$ probability of survival at age $a$ and $\beta(a)$ is the rate of reproduction. In the perspective of epidemiology, $p(a)$ is proportional to the rate of recovery, and $\beta(a)$ is the rate of infection.
+
+Van den Driessche and Watmough explain how the basic reproduction number is computed for a multiple-compartment model \cite{van2002reproduction}. Let $x = (x_1, x_2, ...,x_n)^t$ where $x_i \ge 0$ is the number of individuals in the $i$-th compartment. Without loss of generality, order the compartments such that the first $m$ compartments are the infected compartments for $m \le n$. 
+
+We define a disease-free state $\mathbf{X}_s = \{x\ge 0 | x_i=0, i=1,...,m\}$. A disease-free state is a set of states in which no individual is in the infected compartment. This can mean that the entire population is in the susceptible compartment, with no possible infection, the entire population has been treated such that all individuals gain immunity, or the population is in a mixture of both compartments. Since there are no infected individuals, the population is in a stable state. 
+
+We also define $\mathcal{F}_i(x)$ as the rate of new infections in the $i$-th compartment, $\mathcal{V}^+_i(x)$ as the rate of transfer of individuals into the $i$-th compartment, and $\mathcal{V}^-_i(x)$ as the rate of transfer of individuals out of the $i$-th compartment. With these functions, we define the model with the following equation. 
+\begin{equation}
+    \dot{x}_i = f_i(x) = \mathcal{F}_i(x) - \mathcal{V}_i(x)
+\end{equation}
+for $i = 1,...,n$ and where $\mathcal{V}_i(x) = \mathcal{V}_i^-(x) - \mathcal{V}_i^+(x)$. 
+
+We also assume the following. 
+\begin{enumerate}
+    \item If $x \ge 0$, then $\mathcal{F}_i, \mathcal{V}_i^-, \mathcal{V}_i^+ \ge 0$ for $i = 1, ..., n$
+    \item If $x_i = 0$, then $\mathcal{V}_i^- = 0$. Hence, if $x \in \mathbf{X}_s$ (i.e. disease-free state), then $\mathcal{V}_i^- = 0$ for $i = 1, ..., m$
+    \item If $i > m$ (i.e. non-infected compartment), $\mathcal{F}_i = 0$
+    \item If $x \in \mathbf{X}_s$ (i.e. disease-free state), then $\mathcal{F}_i(x)=0, \mathcal{V}_i^+(x) = 0$ for $i = 1, ..., m$
+\end{enumerate}
+
+We now define two matrices $F$ and $V$ defined as
+\begin{equation}
+    F = \bigg[\frac{\partial \mathcal{F}_i}{\partial x_j} (x_0) \bigg]
+\end{equation}
+\begin{equation}
+    V = \bigg[\frac{\partial \mathcal{V}_i}{\partial x_j} (x_0) \bigg]
+\end{equation}
+where $1 \le i, j \le m$ and $x_0$ is a disease-free equilibrium. 
+
+From the two matrices, the basic reproduction number is defined as 
+\begin{equation}
+    \mathcal{R}_0 = \rho(FV^{-1})
+\end{equation}
+where $\rho(A)$ is the spectral radius of a matrix $A$ (that is, the maximum of absolute eigenvalues).
+
+It is also important to note that the basic reproduction number only describes the eventual end state of the model, not how the model behaves throughout the simulation. Becker et al. write that, given two models with the same basic reproduction number -- where one of the models is more infectious with a shorter infectious period -- the two result in the same eventual attack rate; however, the more infectious model will have a shorter epidemic period \cite{becker2006using}.
+
+\subsection{Probability Density Function (PDF) Estimator}
+
+However, Van den Driessche and Watmough's method of computing the basic reproduction number is impractical in real life because the function $f_i(x)$ is not explicitly known, especially since it is not feasible to survey the entire population due to time and cost constraints. In other words, the function is not directly measurable. Instead, we sample a portion of the population, and the sampled data will follow some form of a probability density function (most likely a Gaussian distribution, also known as the bell-curve). Thus, we have a real symmetric function $K(x)$ defined over $(-\infty, \infty)$ that satisfies the following criteria \cite{masry2003probability}:
+\begin{equation}
+    \begin{split}
+        & \int_{-\infty}^{\infty} \big| K(x) \big| dx < \infty \\
+        & \int_{-\infty}^{\infty} K(x) dx = 1 \\
+        & \sup_x \big| K(x) \big| < \infty \\
+        & \lim_{|x| \rightarrow \infty} K(x) = 0
+    \end{split}
+\end{equation}
+The function $K(x)$ is referred to as a kernel function. Examples of frequently used kernels include uniform, triangle, Epanechnikov \cite{epanechnikov1969non}, quartic (biweight), tricube, triweight, Gaussian, quadratic, cosine, logistic, sigmoid function, and Silverman kernels. 
+
+We also introduce an arbitrary positive sequence $\{b_n\}$ that satisfies the following.
+\begin{equation}
+    \begin{split}
+        & \lim_{n \rightarrow \infty} b_n = 0 \\
+        & \lim_{n \rightarrow \infty} nb_n \rightarrow \infty
+    \end{split}
+\end{equation}
+
+Let 
+\begin{equation}
+    K_n(x) = \bigg(\frac{1}{b_n}\bigg) K \bigg(\frac{x}{b_n}\bigg)
+\end{equation}
+where $n$ is the number of observations or the number of data points. 
+
+Given observations $\{X(t_k)\}_{k=1}^n$ Masry defines an estimate of probability density $f(x)$ as 
+\begin{equation}
+    \hat{f}_n(x) = \frac{1}{n} \sum_{k=1}^n K_n\big[x - X(t_k)\big]
+\end{equation}
+where $\hat{f}_n(x)$ follows the following property where
+\begin{equation}
+    \lim_{n \rightarrow \infty} E\big[\hat{f}_n(x)\big] = f(x)
+\end{equation}
+and assuming $f(x)$ is $r$-times differentiable on $(-\infty, \infty)$ and $\int_{-\infty}^\infty |v|^j |K(v)| dv < \infty$ for $j = 1, 2, \cdots, r$, we have
+\begin{equation}
+    \mathrm{bias}\big[\hat{f}_n(x)\big] = \sum_{j = 1}^{[r/2]} \frac{f^{(2j)}(x)}{(2j)!} a_{2j}(b_n)^{2j} + o\Big((b_n)^r\Big)
+\end{equation}
+where $a_j = \int_{-\infty}^\infty v^j K(v) dv$ and $o(g(x))$ is a strict upper bound of $g(x)$.
+
+\subsection{Information Theory}
+Initially inspired by Claude Elwood Shannon, information theory was introduced to quantitatively measure the amount of information \cite{yeung2008information}. One measure of information is entropy, specifically Shannon's entropy $H(X)$, which is defined as the following.
+\begin{equation}
+    H(X) = - \int p(x) \ln p(x) dx
+\end{equation}
+where $p$ is a probability density function \cite{mohammad2015entropy}. 
+Entropy specifically measures the average amount of uncertainty \cite{yeung2008information}. And Ajimi et al. define the amount of information of a message (or data) as the following 
+\begin{equation}
+    I(X;Y) = H(X) - H(X|Y)
+\end{equation}
+where $X$ is the priori and $Y$ is the observed data \cite{ajimi2015quantitative}. This measure of information is also known as the mutual information \cite{yeung2008information}. 
+
+As a measure of the difference of information between two different probability densities, we introduce informational divergence (or relative entropy), which is defined as
+\begin{equation}
+    D(p ||q) = \int p(x) \ln \frac{p(x)}{q(x)}
+\end{equation}
+where $p$ and $q$ are two probability density function  \cite{mohammad2015entropy}. Literatures also refer to Kullback-Leibler divergence (KL-divergence), which is denoted as \cite{mohammad2015entropy}
+\begin{equation}
+    KL(p||q) = - D(p || q) = -\int p(x) \ln \frac{p(x)}{q(x)}
+\end{equation} 
+
+However, it is important to note that informational divergence is not a true metric or a distance function as it does not satisfy the symmetry property and the triangle inequality. In other words, $D(p||q) \neq D(q || p)$ and $D(p || r) \not\le D(p || q) + D(q || r)$ \cite{yeung2008information}. 
+
+\subsection{Maximum Entropy Principle}
+To remove bias, when not enough information is provided to determine the probability density function, we select the function with the most uncertainty \cite{jaynes2007prior, lindgren2003information, mohammad2015entropy}. 
+
+Let $P = \{p_i\}$ be an unknown probability distribution. Suppose we know $r$ expected values, where each expected value has the following
+\begin{equation}
+    \braket{f_k} = \int p(x)f_k(x) dx = F_k
+\end{equation}
+where $k = 1, \cdots, r$ \cite{lindgren2003information, mohammad2015entropy}. 
+
+We aim to find the probability distribution $P = p(x)$ with maximum entropy $H_{\max}(P)$. The solution for the probability distribution with maximum entropy is given as follows.
+\begin{equation}
+    \hat{p}(x) = \frac{1}{Z(\boldsymbol{\lambda})} \exp \bigg[-\sum_{k=1}^r \lambda_kf_k(x)\bigg]
+\end{equation}
+where $Z(\boldsymbol\lambda)$ is the partition function and defined as 
+\begin{equation}
+    Z(\boldsymbol{\lambda}) = \int \exp\bigg[-\sum_{k=1}^r \lambda_kf_k(x)\bigg] dx
+\end{equation}
+
+The vector $\boldsymbol{\lambda}$ is known as the Lagrange multiplier, which satisfies the following.
+\begin{equation}
+    -\frac{\partial \ln Z(\boldsymbol\lambda)}{\partial\lambda_k} = F_k
+\end{equation}
+
+\section{Prior Works}
+
+\subsection{Complicated SIR Models}
+Van den Driessche and Watmough have computed reproduction numbers for numerous models that are more complex than the standard SIR (or SEIR) model. They first introduce the regular SEIR model, which is described by the following equations,
+\begin{equation}
+    \begin{split}
+        \frac{dE}{dt} & = \beta_1 \frac{SI}{N} + \beta_2 \frac{TI}{N} - (d + v + r_1) + pr_2I \\
+        \frac{dI}{dt} & = vE - (d + r_2)I \\
+        \frac{dS}{dt} & = b(N) + dS - \beta_1 \frac{SI}{N} \\
+        \frac{dT}{dt} & = -dT + r_1E + qr_2I - \beta_2 \frac{TI}{N}
+    \end{split}
+\end{equation}
+where $E, I, S, T$ are the number of exposed, infected, susceptible, and treated populations, $d, v, r_1, r_2, \beta_1, \beta_2, p$ are constant parameters, and $b(N)$ is the birth rate. 
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/van SEIR.png}
+    \caption{SEIR Model \cite{van2002reproduction}}
+    \label{fig:SEIR}
+\end{figure}
+
+In addition, they introduce the multigroup model, the staged progression model, the multistrain model, and the vector-host model \cite{van2002reproduction}. The multigroup model has $m$ different homogeneous compartments, instead of having a single homogeneous group, as in the traditional SIR (SEIR) model. The model equations are 
+\begin{equation}
+    \begin{split}
+        \frac{dI_i}{dt} & = \sum_{j=1}^m \beta_{ij}(x)S_iI_j - (d_i + \gamma_i + \epsilon_i)I_i \\
+        \frac{dS_i}{dt} & = (1 - p_i)b_i - (d_i + \theta_i)S_i + \sigma_iR_i - \sum_{j=1}^m \beta_{ij}(x)S_iI_j \\
+        \frac{dR_i}{dt} & = p_ib_i + \gamma_iI_i + \theta_iS_i - (d_i + \sigma_i)R_i
+    \end{split}
+\end{equation}
+This model has a reproduction number of 
+\begin{equation}
+    \mathcal{R}_0 = \sum_{i=1}^m \frac{S_i^0 \alpha_i(x_0) \lambda_i(x_0)}{d_i+\gamma_i+\epsilon_i}
+\end{equation}
+
+The staged progression model includes $m$ different infection stage compartments, where the $I_i$ compartment develops into the $I_{i+1}$ compartment, excluding the compartments representing removed (or recovered) individuals. The structure of the model is described in Figure \ref{fig:staged}.
+
+\begin{figure}[]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/van staged.png}
+    \caption{Staged Progression Model \cite{van2002reproduction}}
+    \label{fig:staged}
+\end{figure}
+
+The staged progression model presented by Van den Driessche and Watmough uses the following set of equations to describe the infection dynamics. 
+\begin{equation}
+    \begin{split}
+        \frac{dI_1}{dt} & = \sum_{k=1}^{m-1} \beta_k \frac{SI_k}{N} - (v_1 + d_1)I_1 \\
+        \frac{dI_i}{dt} & = v_{i-1}I_{i-1} - (v_i + d_i)I_i \\
+        \frac{dI_m}{dt} & = v_{m-1}I_{m-1} - d_mI_m \\
+        \frac{dS}{dt} & = b - bS - \sum_{k = 1}^{m - 1} \beta_k \frac{SI_k}{N}
+    \end{split}
+\end{equation}
+where $2 \le i \le m - 1$ is the index for intermediate stages, $d_i$ is the death rate, and $1/v_i$ is the average which an individual spend in the $i$-th infective compartment.
+
+Hyman et al. use the staged progression (SP) model and the differential infectivity (DI) model to hypothesize the spread of HIV/AIDS disease, which is a sexually transmitted disease \cite{hyman1999differential}. The SP model, as Hyman et al. describe, models infected individuals to sequentially develop through a series of stages, each stage having a different infection rate. On the other hand, the infected individuals in the DI model move to a specific compartment until they are no longer capable of transmitting the disease. The parameters involved in the numerical simulation are presented in Table 1. 
+
+Van den Driessche and Watmough also discuss the multistrain model, in which one infection compartment super-infects another, as illustrated in Figure \ref{fig:multistrain}. They also discuss the vector-host model, where the infection is not transmitted through direct contact but rather via another vector, such as mosquitoes, as illustrated in Figure \ref{fig:vectorHost}.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/van multistrain.png}
+    \caption{Multistrain Model \cite{van2002reproduction}}
+    \label{fig:multistrain}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/van vector-host.png}
+    \caption{Vector-Host Model \cite{van2002reproduction}}
+    \label{fig:vectorHost}
+\end{figure}
+
+\begin{table}[]
+    \centering
+    \caption{Baseline Parameters \cite{hyman1999differential}}
+    \begin{tabular}{l l}
+        \hline
+        \textit{Common parameters} & \\
+        Initial population size & $N = S(0) + I_{\mathrm{tot}}(0)$ \\
+        Initial infected population & $I_{\mathrm{tot}}(0)$ \\
+        Natural death rate & $d$ \\
+        Sexually active removal rate & $\alpha$ \\
+        Total removal rate & $\mu = d + \alpha$ \\
+        Mean duration of infection $(\alpha = 0)$ & $\bar{\tau}$ \\
+        Partner acquisition rate & $r$ \\ 
+        Mean probability of transmission per contact & $z$ \\
+        Mean probability of transmission per partner & $\bar{\beta}$ \\
+        \\
+        \textit{DI parameters} & \\
+        Distribution by group upon infection & $p_i$ \\
+        Progress rates by group & $v_i$ \\
+        Relative infection rates & $\beta_i$ \\
+        Reproductive number & $\mathcal{R}_0$ \\
+        Scale factor & $b^D = \beta / c_{D}$ \\
+        \\
+        \textit{SP parameters} & \\
+        Progression rates by group & $\gamma_i$ \\
+        Relative infection rates & $\beta_i$ \\
+        Mean duration of infectivity & $\hat{\tau}^S$ \\
+        Reproductive number & $\mathcal{R}_0$ \\
+        Scale faction & $b^S = \beta / c_{S}$ \\
+        \hline
+    \end{tabular}
+    \label{tab:parameters}
+\end{table}
+
+As the models of Van den Driessche and Watmough and Hyman et al. show, their parameters can be categorized into the following groups. One describes the initial condition of the population, including the initial population size and the initial number of infected individuals, as shown in Table 1. These parameters are independent of the infection and, thus, remain constant regardless of the infected population. This category also includes the natural death rate $d$ present in Figure \ref{fig:SEIR} and Table \ref{tab:parameters} and the birth rate $b$ present in Figure \ref{fig:SEIR}. 
+
+The next set of parameters describes the average number of contacts. Although Van den Driessche and Watmough do not explicitly show the rate of contact with infected individuals, it is implicitly included in $\beta_k$. On the other hand, Hyman et al. include the rate of contact with the partner acquisition rate. 3Blue1Brown also simulates the SIR model, including spatial dynamics \cite{3blue1brown}. His model includes spatial coordinates of individuals as part of the average number of contacts. Additionally, he simulates quarantine, social distancing, and travel restrictions as variations of the contact rate. 
+
+Another set of parameters is the probability of infection. It is, again, not explicitly shown in Van den Driessche and Watmough's model but is implicitly represented as $\beta_k$, which is a combination of the average number of contacts and the probability of infection. Hyman et al. describe the probability as the mean probability of transmission per contact and partner, as well as relative infection rates. 3Blue1Brown models in a way that if a susceptible individual is within the infection radius of the infected, the susceptible individual has a constant probability of getting infected. 
+
+Lastly, there is a set of parameters controlling how long an individual stays in a particular infected compartment -- in other words, the removal rate. Van den Driessche and Watmough describe through $\gamma_k$, $r_k$, and $v_k$. Hyman et al. describe these parameters through the mean duration of infection, progress rates by group, and the mean duration of infectivity. 
+
+\section{Methods}
+
+Unlike the simulation model, it is impossible to measure the infection radius, infection probability, and other parameters. The source of information is limited. First, it is impossible to survey the entire population for infection; hence, the sample population is only available. Second, the data is discretized. No real data can be stored or collected in continuous time, especially when testing a group of people for a disease. The collectable data in real life is the number of infected individuals in a random sample of the population. It is hard to distinguish the individuals who are susceptible and immune to the disease; hence, the population of ``non-infected'' is known. Third, the structure of the infection -- how the different compartments are related -- is not known. This is especially true as mutations occur and a new infection compartment is introduced, such as COVID-19.
+
+\subsection{Numerical / Differential Simulation}
+
+As mentioned above, there are various limitations in collecting data. Hence, it is important to search for data that provides the most information. In other words, we search for the data that lowers the most entropy. Without any data, it is reasonable to guess the parameters under a uniform distribution. However, the uniform distribution should be defined at a closed interval, as (1) it physically does not make sense to have an infinite average number of contacts or infinite infection distance, and (2) the value of uniform probability density distribution in an infinite interval is zero because $\int p(x) dx = 1$. 
+
+Then, we create a simulation of the SEIR model with one susceptible compartment, $n_E$ exposed compartments, $n_I$ infected compartments, and $n_R$ removed compartments. Note that we assume $n_E \le n_I$ as each exposed compartment develops symptoms into the corresponding infected compartment. However, some infections may include staged progression; hence, there may be more infected compartments \cite{hyman1999differential, van2002reproduction}. 
+
+We create a weighted directed graph with $n_E + n_I + n_R + 3$ nodes: one susceptible node, $n_E$ exposed nodes, $n_I$ infected nodes, $n_R$ removed nodes, one source node, and one sink node. Denote susceptible node as $S$, $i$-th exposed node as $E_i$, $i$-th infected node as $I_i$, $i$-th removed node as $R_i$, source node as $s$, and sink node as $t$. Add directed edges (from and to) between all compartment nodes -- that is, all nodes except the source and sink nodes. Add edges directed from the source node $s$ to the susceptible node, and add directed edges from all compartment nodes to the sink node $t$. Label each edge as $e_{A \rightarrow B}$ where $A, B$ are nodes, and the edge is directed from node $A$ to node $B$. We now apply a weight $w_{A \rightarrow B} \ge 0$ on edge $e_{A \rightarrow B}$ depending on the parameters of the model. 
+
+\textit{\textbf{Natural Birth Rate.}}
+An edge $e_{s \rightarrow S}$ represents the newborn that is introduced to the population, and the corresponding weight $w_{s \rightarrow S}$ is the birth rate defined by the function $b(N)$, which is dependent on the total population size. For simplicity, let $b(N)$ be a logistic curve with carrying capacity of $N_{\max}$. 
+
+\textit{\textbf{Natural Mortality Rate.}}
+The edge $e_{A \rightarrow t}$, where $A$ is any node adjacent to the sink node $t$, indicates the mortality rate at which the population dies. Except for the infected compartments, all compartments have a mortality rate that is proportional to the size of the compartment. Hence, we have $e_{A \rightarrow t} = m_0A$, where $m_0$ is the natural mortality rate and $A$ is the number of individuals in compartment $A$.
+
+\textit{\textbf{Infected Mortality Rate.}}
+For the infected individuals, they may have a higher mortality rate due to the disease. Hence, we add $m_iI_i$ to the weight $w_{I_i \rightarrow t}$. Therefore, $w_{I_i \rightarrow t} = (m_0 + m_i)I_i$, where $m_i$ is the additional mortality rate due to disease in $i$-th infected compartment for $i = 1, \cdots, n_I$.
+
+\textit{\textbf{Average number of Contacts with Infected.}} 
+The individuals in the susceptible and removed compartments are capable of getting infected by the infected population. Each individual comes into contact with other individuals. Assuming random distribution, the average number of contacts within a radius of $r$ depends on the area, which the circle of radius $r$ centered at the position of individual $(x, y)$ overlaps with the region that the population is restricted to move -- that is, a square with side length 1 for normalization -- as shown in Figure \ref{fig:areaRadius}.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/Contact Radius.png}
+    \caption{Area within a radius $r$ with in a square}
+    \label{fig:areaRadius}
+\end{figure}
+
+The probability that the contacted individual is infected is $\sum _{i=1}^{n_I} I_i/N$, where $I_i$ is the size of the $i$-th infected population and $N$ is the size of the entire population. Hence, the average number of contacts is equal to 
+\begin{equation}
+    A(x, y, r) \sum_{i=1}^{n_I}\frac{I_i}{N}
+\end{equation}
+
+\textit{\textbf{Probability of Infection upon Contact.}} 
+When in contact with an infected individual, there is a certain probability that a susceptible individual gets infected. It may depend on various factors, such as hygiene, duration of contact, method of contact, and distance. Hence, we denote this probability as a function $p_i(\vec{z}): \mathbb{R}^n \rightarrow [0, 1]$, where $p_i$ is the probability of infection to compartment $I_i$ $\vec{z}$ is a list of $n$ parameters. For a simple model, this can be assumed to be a constant. 
+
+\textit{\textbf{Exposure Rate.}} 
+The exposure rate depends on the average number of contacts with infected individuals and the probability of infection upon contact. Hence, we have 
+\begin{equation}
+    \beta_i = A(x, y, r) p_i(\vec{z})
+\end{equation}
+and the edge $e_{S \rightarrow E_i}$ has weight of $w_{S \rightarrow I_i} = \beta_i SI_i/N$.
+
+\textit{\textbf{Infection Rate.}} 
+After a certain duration of time, an exposed individual, who is not infectious, develops symptoms and is capable of infecting susceptible individuals. The probability of developing symptoms is dependent on time (assuming the entire population is homogeneous). Let the probability density function be $\nu_i(t)$ for $t \ge 0$, and let its average value be $\braket{\nu_i}$. Hence, the weight of the edge $e_{E_i \rightarrow I_i}$ as a weight $w_{E_i \rightarrow I_i} = \braket{\nu_i}E_i$ for $i = 1, \cdots, n_E$ and where $I_i$ is the corresponding infection compartment to the exposed compartment $E_i$. The average time it takes an individual to become infective is $\braket{1/\nu_i}$.
+
+\textit{\textbf{Staged Progression Rate.}} 
+As individuals get infected, they may go through a series of stages of symptoms, which (1) have different mortality rates and (2) different probabilities of infection. Again, assuming a homogeneous population, the probability of stage progression depends on the time the individual spends in the infected compartment. Let the probability density function for progressing from $I_i$ to $I_j$ be $\tau_{ij}(t)$. Let the average of $\tau_{ij}(t) = \braket{\tau_{ij}}$. Therefore, let the weight of edge $e_{I_i \rightarrow I_j}$ be $w_{I_i \rightarrow I_j} = \braket{\tau_{ij}}I_i$. The average time it takes an individual to develop symptoms to the next stage is $\braket{1/\tau_i}$.
+
+\textit{\textbf{Recovery Rate.}}
+Similarly, after a certain duration of time, a surviving infected individual gains immunity and is no longer infected. In other words, they move to the removed (or recovered) compartment. The probability of gaining immunity is, again, dependent on the time that the individual is in the infected compartment. Let the probability density function for gaining immunity from the $I_i$ compartment be $\gamma_i(t)$. Let $\braket{\gamma_i}$ be the average of the probability density function. Hence, the weight for edge $e_{E_i \rightarrow R_j}$ is $w_{E_i \rightarrow R_j} = \braket{\gamma_i}E_i$. The average time it takes an individual to gain immunity is $\braket{1/\gamma_i}$.
+
+\textit{\textbf{Losing Immunity Rate.}}
+Again, after a certain period of time, an individual in the removed compartment may completely lose their immunity and become susceptible to infection. Let the probability density function of losing immunity be $\eta_i(t)$. The average of the probability density function is $\braket{\eta_i}$. Therefore, the weight of the edge $e_{R_i \rightarrow S}$ is $w_{R_i \rightarrow S} = \braket{\eta_i}R_i$. The average time it takes an individual to lose immunity is $\braket{1/\eta_i}$.
+
+\textit{\textbf{Probability of Re-exposure.}}
+Despite gaining immunity, an individual may still be susceptible to infection, but at a lower probability. Unlike the infection, stage progression, and recovery rate, it is not a probability density function; hence, it does not have to add up to one. However, we have that $q_{ij}(\vec{z}) \le p_i(\vec{z})$ where $q_{ij}(\vec{z})$ is the probability of re-exposure of individuals in $R_j$ compartment to those in $I_i$, and $p_i(\vec{z})$ is the probability of exposure. The total probability of re-exposure is
+\begin{equation}
+    \bar\beta_{ij} = A(x,y,r) q_{ij}(\vec{z})
+\end{equation}
+Thus, the rate of re-exposure is $\bar\beta_{ij}I_iR_j$
+
+\textit{\textbf{Vaccination Rate.}}
+Susceptible individuals may gain immunity through vaccination -- without getting infected. The rate at which the population is vaccinated is dependent on various parameters, including the amount of vaccines available, medical resources, vaccination locations, people's trust in vaccination, and others. However, for simplicity of the model, we assume that the rate (vaccinations per day) is a time-dependent function $\xi_i(t)$, where the individuals gain immunity to $E_i$. 
+
+\subsection{Numerical Simulation Example}
+As an example of numerical simulation, consider the following setup. There is one compartment for susceptible, infected, and removed. Hence, we create a graph with five nodes $s, S, I, R, t$. The edges are added as in Figure \ref{fig:NumSimEx1}.
+\begin{figure}
+    \centering
+    \includegraphics[width=0.95\linewidth]{Figures/Numerical Simulation Example 1.png}
+    \caption{Numerical Simulation Example 1}
+    \label{fig:NumSimEx1}
+\end{figure}
+Hence, we have the following sets of differential equations.
+\begin{equation}
+    \begin{split}
+        \frac{dS}{dt} & = b(N) + \braket{\eta_1}R - \frac{\braket{\beta_1}I}{N}S - \xi(t) - m_0S \\
+        \frac{dI}{dt} & = \frac{\braket{\beta_1}I}{N}S + \frac{\braket{\bar\beta_{11}}R}{N}S - \braket{\gamma_1}I - (m_0+m_1)I \\
+        \frac{dR}{dt} & = \braket{\gamma_1}I + \xi(t) - \braket{\eta_1}R - \braket{\bar\beta_{11}} IR - m_0R
+    \end{split}
+\end{equation}
+For a more specific example, assume there is no vaccination, no loss of immunity, and no re-exposure or reinfection of the removed compartment. That is, $\xi(t) = 0$, $\braket{\eta_1} = 0$, and $\braket{\bar\beta_{11}} = 0$. Hence, we have 
+\begin{equation}
+    \begin{split}
+        \frac{dS}{dt} & = b(N) - \frac{\braket{\beta_1}I}{N}S - m_0S \\
+        \frac{dI}{dt} & = \frac{\braket{\beta_1}I}{N}S - \braket{\gamma_1}I - (m_0+m_1)I \\
+        \frac{dR}{dt} & = \braket{\gamma_1}I - m_0R
+    \end{split}
+\end{equation}
+The basic reproduction number can be calculated by the following (see Section 2.3). Let $\mathcal{F}(I) = \braket{\beta_1}SI/N$ and $\mathcal{V}(I) = \braket{\gamma_1}I + (m_0 + m_1)I$. We have $x_0 = (S_0, 0, 0)$, which is an equilibrium or disease-free state. Hence, 
+\begin{equation}
+    F = \braket{\beta_1}, V = \braket{\gamma_1} + m_0 + m_1
+\end{equation}
+We compute 
+\begin{equation}
+    FV^{-1} = \braket{\beta_1} / (\braket{\gamma_1} + m_0 + m_1)
+\end{equation}
+and the spectral radius of $FV^{-1}$ is $\braket{\beta_1} / (\braket{\gamma_1} + m_0 + m_1)$. We can numerically conclude for the following setup, the basic reproduction number $\mathcal{R}_0$ is $\braket{\beta_1} / (\braket{\gamma_1} + m_0 + m_1)$. 
+
+\subsection{Stochastic Simulation}
+The stochastic simulation is conducted similarly to that presented by 3Blue1Brown \cite{3blue1brown}. We set the parameters listed in Section 4.1, as shown in Table \ref{tab:StochSimParam}. Unlike the numerical simulation, the stochastic simulation defines the function itself, rather than the average value. 
+
+\begin{table}[]
+    \centering
+    \begin{tabular}{l l}
+        \hline
+        \textit{Initial Condition} & \\
+        Number of Exposed Compartment & $n_E$ \\
+        Number of Infected Compartment & $n_I$ \\
+        Number of Removed Compartment & $n_R$ \\
+        Initial Susceptible Population Size & $S_0^0$ \\
+        Initial Exposed Population Size & $\vec E^0 = (E_1, \cdots, E_{n_E})$ \\
+        Initial Infected Population Size & $\vec I^0 = (I^0_1, \cdots, I^0_{n_I})$ \\
+        Initial Removed Population Size & $\vec R^0 = (R^0_1, \cdots, R^0_{n_R})$ \\
+        Initial Population Size & $N^0$ \\
+        \\
+        
+        \textit{Population Parameters} & \\
+        Natural Birth Rate & $b(N)$ \\
+        Natural Mortality Rate & $m_0$ \\
+        Infected Mortality Rate & $\vec m = (m_1, \cdots , m_{n_I})$ \\
+        \\
+
+        \textit{Infection Parameters} & \\
+        Infection Distance & $r$ \\
+        Probability of Exposure upon Contact & $\vec p(\vec z) = (p_1, \cdots, p_{n_I})$ \\
+        Probability of Re-exposure upon Contact & $Q(\vec z) = [q_{ij}(\vec z)]$ \\ 
+        Infection Probability Function & $\nu_i(t)$ \\ 
+        Staged Progression Probability Function & $\tau_i(t)$ \\ 
+        Recovery Probability Function & $\gamma_i(t)$ \\ 
+        Loss of Immunity Probability Function & $\eta_i(t)$ \\ 
+        Vaccination Rate Function & $\xi_i(t)$ \\ 
+        \hline
+    \end{tabular}
+    \caption{Stochastic Simulation Parameters}
+    \label{tab:StochSimParam}
+\end{table}
+
+The stochastic simulation will utilize code to model the behavior of the disease within a population. After initializing the values as in Table \ref{tab:StochSimParam}, we randomly initialize the location of $N$ individuals. For each individual, a random $(x, y)$ coordinate pair is assigned, where $0 \le x, y \le 1$. Then, each individual is randomly assigned to one of the possible compartments. The time an individual spends in the compartment is stored -- for initialization, the time in the compartment is set to zero. Each individual also has a random velocity assigned to create a motion within the restricted area. 
+
+After initialization, for each time step $\Delta t$, each individual moves according to its velocity and updates its compartment status based on the surrounding individuals within the infection distance and the according probability. Note that the updates are only dependent on the previous time step. In other words, a newly infected individual at time $t$ does not infect other individuals at time $t$ but infects individuals at time $t + \Delta t$. Then, we update the newborn and dead individuals. For each compartment, individuals die based on the corresponding mortality probability. Newborns are added depending on the nearest integer value of $b(N)$ at a random $(x, y)$ coordinate pair with susceptible compartment label.
+
+Although the status of individuals at each time step is calculated, not all data are stored, as in a real-world scenario, we do not have access to the complete data. Instead, we sample a portion of the individuals every $n$ time steps, which is typically once a day or once a week. Hence, the data output is discretized. From the output data, we apply the information-theoretic approach to reveal the ``hidden'' parameters, which are listed in Table \ref{tab:StochSimParam}.
+
+\section{Evaluation}
+
+From the two simulations (numerical and stochastic), we evaluate the following: (1) how much information the data reveals, and (2) how accurate the predicted data is from the given information. The first evaluation is calculated by Shannon's entropy, described in Section 2.5 \cite{yeung2008information}. Initially, we predict a uniform probability density function for the basic reproduction number. The initial probability density function without any data is 
+\begin{equation}
+    p(R_0) = \lim_{b \rightarrow \infty} \frac 1 b = 0
+\end{equation}
+Hence, the Shannon entropy is
+\begin{equation}
+    \begin{split}
+        H(X) & = \lim_{b \rightarrow \infty} \Big(-\int_0^b p(R_0) \ln p(R_0) dR_0\Big) \\
+        & = \lim_{b\rightarrow \infty} \Big(-\int_0^b \frac 1 b \ln \frac 1 b dR_0 \Big)\\
+        & = \lim_{b\rightarrow \infty} \ln b \Big(\int_0^b \frac 1 b dR_0 \Big) \\
+        & = \lim_{b\rightarrow \infty} \ln b \\
+        & = \infty
+    \end{split}
+\end{equation}
+which diverges. 
+
+Now, suppose we observe two data points $\sum I_i(t_1) = \theta_1$ and $\sum I_i(t_2) = \theta_2$. Then, we can predict the basic reproduction number $\hat R_0$ using $\theta_2 = \hat R_0^{t_2 - t_1} \theta_1$. Hence, we have
+\begin{equation}
+    \hat R_0 = \Big(\frac {\theta_2} {\theta_1}\Big)^{t_1 - t_2}
+\end{equation}
+Let $K(x)$ (from Section 2.4) be a Gaussian Kernel \cite{masry2003probability}; that is,
+\begin{equation}
+    K(x) = \frac 1 {\sqrt{2\pi}} e^{-\frac 1 2x^2}
+\end{equation}
+Let the arbitrary positive sequence be $b_1 = \{1\}$. Thus, we have 
+\begin{equation}
+    K_1(x) = K(x) = \frac 1 {\sqrt{2\pi}} e^{-\frac 1 2x^2}
+\end{equation}.
+Hence, we have 
+\begin{equation}
+    \hat f_1(x) = K(x - \hat R_0) = \frac 1 {\sqrt{2\pi}} e^{-\frac 1 2(x-\hat R_0)^2}
+\end{equation}
+Now we compute the entropy of the new updated function \cite{mohammad2015entropy}. 
+\begin{equation}
+\begin{split}
+    H(f_1(x)) & = \int_0^\infty f_1(x) \ln f_1(x) dx \\
+    & = \int_0^\infty \frac 1 {\sqrt{2\pi}} e^{-\frac 1 2(x-\hat R_0)^2} \ln \frac 1 {\sqrt{2\pi}} e^{-\frac 1 2(x-\hat R_0)^2} dx \\
+    & = \frac 1 {\sqrt{2\pi}} \int_0^\infty \Big(- \ln \sqrt{2\pi} - \frac 1 2 (x-\hat R_0)^2\Big) e^{-\frac 1 2 (x-\hat R_0)^2} dx \\
+    & = \frac 1 {\sqrt{2\pi}} \int_0^\infty \Big(- \frac 1 2 \ln (2\pi) - \frac 1 2 y^2\Big) e^{-\frac 1 2 y^2} dy \\
+    & = - \frac {\ln (2\pi)}{2\sqrt{2\pi}} \int_0^\infty e^{-\frac 1 2  y^2} dy - \frac {1}{2\sqrt{2\pi}} \int_0^\infty y^2 e^{-\frac1 2 y^2} dy \\
+    & = - \frac 1 2 \Big(1 + \ln (2\pi)\Big)
+\end{split}
+\end{equation}
+More data introduced will decrease entropy, and the rate at which the entropy is reduced will be calculated. Along with the reproduction rate (i.e., the rate at which infection compartments increase), the mortality rate will also be observed as the total mortality rate is $Nm_0 + \sum I_i m_1$. We also use the maximum entropy principle, as in Section 2.6, and evaluate the maximum entropy $H_{\max}(X)$ \cite{lindgren2003information, mohammad2015entropy}. Comparing the data, we aim to determine which type of information is the most ``valuable'' and most important information \cite{ajimi2015quantitative}.
+
+The second is evaluated by first applying the maximum entropy principle with the given output data \cite{jaynes2007prior, lindgren2003information, mohammad2015entropy}. Even if the information decreases a significant amount of entropy (or the uncertainty), it is useless if the prediction is inaccurate. Hence, we calculate the distance between the actual and predicted data. The difference between the real probability density and the predicted probability density can be computed using multiple methods. One is the KL-divergence as described in Section 2.5 \cite{yeung2008information}. Another method of measurement is the mean square error (MSE), which is calculated by the following equation \cite{pishro2014introduction}.
+\begin{equation}
+    E[\theta -\hat \theta]
+\end{equation}
+For discrete data, the equation is 
+\begin{equation}
+    \frac{1} n \sum_{i=1}^n {(\theta_i - \hat{\theta}_i)^2}
+\end{equation}
+For continuous data, the equation is
+\begin{equation}
+    \frac 1 {b-a} \int_a^b \Big(\theta(x) - \hat \theta(x)\Big)^2 dx
+\end{equation}
+where $\theta(x)$ is the real data and $\hat \theta(x)$ is the predicted data for input $x$. 
+
+\section{Ethical Considerations}
+
+Unlike ethical considerations in other fields of computer science, there is rarely any literature on ethical considerations in simulation. (There are some articles of using simulations as a tool of learning ethics, but not ethics in simulations.) One of the reason may be,
+as {\"O}ren writes, because if the action does not have any implication on others and the environment, the responsibility for the action is not important \cite{oren2000responsibility}. Hence, if the simulation does not have any impact on others, ethical considerations is not necessary. However, as {\"O}ren also writes, simulations are used as an evidence for making policies and decisions, which greatly impacts the society and the environment \cite{oren2000responsibility}. As we are interested in more informational data, this project, when applied, has impacts on policy making for epidemics, which may influence others and society. In addition, the analysis of informational entropy in differential model may be extended outside the context of epidemic, which may have a greater influence to the society. 
+
+The responsibility of simulationist depends on the target audience \cite{oren2000responsibility}. When the audience is the public, simulationist must act consistently with the public's interest and act for the improvement of human nature. When the audience is a client, simualtionist must be in touch with the interest of the client and efficiently solves the problem in a trustworthy way. When the audience is colleagues, simulationist must be fair and supportive to their colleagues. When the audience is self, simulationist must use simulation to enhance their skills and knowledge to solve and expand understanding of the simulation problem. 
+
+As the audience of this project is self and public (specifically, the members of Occidental College community), this project aims to follow the public's interest, benefits human beings, and enhances my skill and knowledge. Especially because COVID-19 pandemic has influenced all community members educational experience, the scope of this project is very relevant to the public's interest. Also, as pandemic has a great economical, psychological, and societal impact, understanding it will benefit human society. Lastly, I view this project as a way of better understanding not only pandemic simulation, but a way to better understand all general simulation which is based on differential equations. 
+
+(For more about the specifics of code of ethics and conduct, it is well organized in SimEthics \cite{simethcis}.)
+
+\printbibliography
+
+\end{document}
